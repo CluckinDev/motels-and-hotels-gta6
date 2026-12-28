@@ -1,0 +1,8 @@
+name = "Motels & Hotels"
+version = "1.0.14"
+author = "CluckinDev"
+description = "Pay for a room at the front desk, sleep the night, heal and save."
+library = "libmotels_hotels.so"
+requires = ["vise"]
+enabled = true
+abi = "1.0"
