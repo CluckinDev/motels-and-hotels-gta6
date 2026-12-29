@@ -33,7 +33,7 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 
 ### Linux (PengVIn)
 
-1. Download `motels-and-hotels-1.0.14-pengvin.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.0.15-pengvin.zip` from the **Releases** page.
 2. Extract the `motels_hotels` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Motels & Hotels in PengVIn, then restart the game.
 
@@ -41,7 +41,7 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `motels-and-hotels-1.0.14-vise-scripts.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.0.15-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.

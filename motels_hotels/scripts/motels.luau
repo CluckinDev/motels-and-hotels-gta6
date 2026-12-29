@@ -1195,7 +1195,7 @@ local function lancer_activite(n: NotreReceptionniste)
     end
     local a = ACTIVITES[((i - 1) % #ACTIVITES) + 1]
     appel("TASK::TASK_START_SCENARIO_IN_PLACE_HASH", "h,u32,i32,b,u32,f32,b->", p, a.code, -1, true, 0, -1.0, false)
-    n.verif = 2
+    n.verif = 3.0 -- secondes laissées au jeu pour amener l'accessoire et commencer
 end
 
 local function verifier_activite(n: NotreReceptionniste)
@@ -1203,7 +1203,8 @@ local function verifier_activite(n: NotreReceptionniste)
     if p == nil or n.verif == nil or n.essai == nil then
         return
     end
-    n.verif -= 1
+    -- Un passage dure 0,5 s, mais 0,15 s quand on vise : compté en passages, tout était « refusé » dès qu'on visait le gérant (29/12).
+    n.verif -= if Liste.vise() then 0.15 else 0.5
     if n.verif > 0 then
         return
     end
