@@ -4,24 +4,49 @@
 
 A single-player mod for GTA VI on PC.
 
-<!-- Screenshots go here -->
+![A night at a motel](media/1-motel.gif)
+
+![A night at a hotel](media/2-hotel.gif)
+
+![Motel](media/motel.jpg)
+
+![Hotel](media/hotel.jpg)
 
 > **Work in progress.** It is playable, but some things are not solved yet. See [Still to fix](#still-to-fix).
 
-Walk up to the front desk of an open motel or hotel, aim at the receptionist (**L2 / LT**) and take **ONE ROOM**. The screen fades out, time goes by, and you wake up healed with your game saved.
+Walk up to the front desk of an open motel or hotel, aim at the receptionist (**L2 / LT**) and take **ONE ROOM**. The camera rises to the sky, time goes by, and you wake up healed with your game saved.
 
-| Kind of place | Price |
-|---|---|
-| Motel | $40 |
-| Hotel | $95 |
-| Luxury hotel | $240 |
+| Kind of place | Price | You wake up with |
+|---|---|---|
+| Motel | $40 | Full health, nothing more |
+| Hotel | $95 | A boost to health, stamina and Focus for 10 minutes |
+| Luxury hotel | $240 | The same boost for a full game day (48 minutes) |
 
 ## Features
 
 - Choose when to wake up: morning (8:00), afternoon (14:00) or night (21:00), in the game's own list.
 - Open places are marked on the map with their name.
 - Six places use the game's own reception desks: Starlet Motel, Plaza Island Motel, Rico Huxley Hotels, Tequesta Tides Hotel & Spa, The Sumerian Hotel and Ozius Hotel.
-- Five more fill the empty parts of the map, with an owner standing outside.
+- More places fill the empty parts of the map, with an owner standing outside, such as X Hotel, Congress Inn, Easy Inn Motel and Lagoon.
+
+## New in 1.1.0
+
+- A better room is now worth its price: see the table above.
+- The game's own rise to the sky replaces the fade to black.
+- Owners wait in their own way: phone, magazine, drink, arms crossed. No more "cleaning the air".
+- Lagoon added.
+
+## Where to find them
+
+| Place | Where |
+|---|---|
+| Starlet Motel, Easy Inn Motel | Port Gellhorn |
+| Plaza Island Motel | Watson Bay |
+| Rico Huxley Hotels | Downtown, Vice City |
+| Tequesta Tides Hotel & Spa | Tequesta |
+| The Sumerian Hotel, Ozius Hotel | North of Vice City |
+
+Look for their names on the map.
 
 ## Requirements
 
@@ -33,7 +58,7 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 
 ### Linux (PengVIn)
 
-1. Download `motels-and-hotels-1.0.15-pengvin.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.1.0-pengvin.zip` from the **Releases** page.
 2. Extract the `motels_hotels` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Motels & Hotels in PengVIn, then restart the game.
 
@@ -41,7 +66,7 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `motels-and-hotels-1.0.15-vise-scripts.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.1.0-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.

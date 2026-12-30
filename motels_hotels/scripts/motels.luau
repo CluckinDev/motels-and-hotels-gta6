@@ -5,8 +5,8 @@
 --   avec son nom.
 -- * Là où l'accueil est relevé, devant le comptoir, l'invite native du jeu « ONE ROOM ($prix) »
 --   apparaît sur le réceptionniste du jeu (Linda au Starlet), à côté de ses actions habituelles. Elle ouvre un menu du jeu
---   (matin 8 h, après-midi 14 h, nuit 21 h). On choisit, on paie, l'écran passe au noir, l'heure avance, on est soigné,
---   le jeu sauvegarde, et l'image revient. Aucun message.
+--   (matin 8 h, après-midi 14 h, nuit 21 h). On choisit, on paie, la caméra monte au ciel (ou fondu
+--   au noir si le jeu refuse), l'heure avance, on est soigné, et le jeu sauvegarde. Aucun message. Hôtel et luxe : bonus au réveil.
 -- * Mode repérage (REPERAGE = true) : pour relever les comptoirs, le journal de VISE note la position
 --   et l'orientation du joueur toutes les 2 s, l'argent lu par le jeu, et F8 marque un repère.
 --
@@ -20,6 +20,7 @@ local ViseHelpers = require("vise_helpers")
 local WorldNav = require("world_nav")
 local NpcDirector = require("npc_director")
 local Textes = require("textes_menu") -- le même que celui des animations
+local Nuit = require("motels_nuit")
 local troupe = NpcDirector.Director.new({ default_cleanup_mode = "delete" })
 
 -- ---------------------------------------------------------------------------------------------
@@ -127,6 +128,7 @@ local A_POSER: { { nom: string, x: number, y: number, essais: number } } = {
     { nom = "Easy Inn Motel", x = -6113.6, y = 4345.8, essais = 0 },
     { nom = "Williams Guest House", x = -5603.9, y = 6865.1, essais = 0 },
     { nom = "Trailhead Cabin", x = -2826.4, y = 6102.8, essais = 0 },
+    { nom = "Lagoon", x = 1886.4, y = 1052.1, essais = 0 }, -- déjà posé ; ici pour la page « Tests: Hotels »
 }
 
 -- Repérage (F6, dans l'ordre) : candidats à vérifier sur place (réceptionniste ? intérieur ?).
@@ -149,11 +151,25 @@ if not vise.native.available() then
 end
 
 -- Réceptionnistes que nous plaçons nous-mêmes (F7), là où le jeu n'en met pas.
-type NotreReceptionniste = { sol: boolean?, nom: string, x: number, y: number, z: number, cap: number, ped: string?, attente: boolean, modele: string?, niveau: string?, essai: number?, verif: number? }
+type NotreReceptionniste = { sol: boolean?, nom: string, x: number, y: number, z: number, cap: number, ped: string?, attente: boolean, modele: string?, niveau: string?, essai: number?, change: number?, refus: number?, verif: number? }
 local NOS_RECEPTIONNISTES: { NotreReceptionniste } = {}
 
 -- Hôtels ajoutés en jeu (F8 face au réceptionniste, 21/12), gardés dans scripts/.data/motels.json.
 local ajoutes_sauves = vise.storage.get("ajoutes")
+-- 30/12 : le Lagoon, relevé devant son gérant (un personnage du jeu) volontairement.
+do
+    local l: any = if type(ajoutes_sauves) == "table" then ajoutes_sauves else {}
+    local choix: any = vise.storage.get("choix")
+    local connu = type(choix) == "table" and choix["Lagoon"] == "retire"
+    for _, h in l do
+        connu = connu or (type(h) == "table" and h.nom == "Lagoon")
+    end
+    if not connu then
+        table.insert(l, { nom = "Lagoon", x = 1886.60, y = 1050.70, z = 4.84, cx = 1886.44, cy = 1052.09, cz = 4.86, niveau = "hotel", modele = "0xAAC258CB8A287ADF" })
+        vise.storage.set("ajoutes", l)
+        ajoutes_sauves = l
+    end
+end
 if type(ajoutes_sauves) == "table" then
     for _, h in ajoutes_sauves do
         if type(h) == "table" and type(h.nom) == "string" and type(h.x) == "number" then
@@ -807,12 +823,13 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- La nuit
 -- ---------------------------------------------------------------------------------------------
-type Etape = "eveille" | "endormissement" | "nuit" | "reveil"
+type Etape = "eveille" | "ciel" | "endormissement" | "nuit" | "reveil"
 local etape: Etape = "eveille"
 local chrono = 0.0
 local noir = 0.0
 local sauvegarde_ok = false
 local reveil_voulu = REVEILS[1].heure
+local niveau_nuit = "motel"
 
 local function dormir(ped: string)
     -- Avance jusqu'à la prochaine fois qu'il est cette heure-là (le lendemain si elle est passée).
@@ -836,6 +853,8 @@ local function dormir(ped: string)
         appel("PLAYER::_SET_CHARACTER_STAT_VALUE", "i32,i32,i32->", emp, 10, 0)
         log("fatigue effacée")
     end
+end
+local function sauvegarder()
     local ok_s, accepte = appel("MISC::_REQUEST_SCRIPT_SAVE", "->b")
     sauvegarde_ok = ok_s and accepte == true
     log("nuit passée, sauvegarde " .. (if sauvegarde_ok then "demandée" else "refusée par le jeu"))
@@ -1174,18 +1193,24 @@ local function placer_receptionniste(ped: string)
     log(string.format("F2 : réceptionniste placé à %s (%.2f %.2f %.2f, cap %.0f)", nom, x, y, z, h))
 end
 
--- 21/12 : le gérant d'un motel fait quelque chose (balai, serpillière, comptoir, cigarette…), avec les
--- scénarios du jeu (nom = dictionnaire d'animations « stand@x@y » → « stand_x_y »). Chaque motel commence
--- par une activité différente ; si le jeu refuse un scénario, on passe au suivant (le dernier est sûr).
+-- Nos réceptionnistes attendent comme les gens du jeu, au hasard, avec ses scénarios (codes : catalogue de Kerosene).
+-- Refusée par le jeu : une autre ; la dernière de la liste est sûre.
 local ACTIVITES = {
-    { nom = "stand_sweep_withpushbroom", code = 0xD12777CE },
-    { nom = "stand_sweep_withstrawbroom", code = 0x359B2A4B },
-    { nom = "stand_sweep_withdustpan", code = 0x5D59F505 },
-    { nom = "stand_mop_floor", code = 0x2BAB131E },
-    { nom = "stand_clean_counter", code = 0xAFD0179D },
-    { nom = "stand_clipboard_inventory", code = 0xD5BA327D },
-    { nom = "stand_smoke_gangvibe", code = 0x9C6DD335 },
+    { nom = "stand_cellphone", code = 0xA98783F1 },
+    { nom = "stand_smoke", code = 0x53C5566F, dehors = true },
+    { nom = "stand_armscrossed", code = 0x240964F6 },
+    { nom = "stand_wait", code = 0xC6315488 },
+    { nom = "stand_read_magazine", code = 0x45252D74 },
+    { nom = "stand_drink", code = 0x68AA60CB },
+    { nom = "stand_generic", code = 0x219B88D6 },
 }
+local function tirer_activite(n: NotreReceptionniste)
+    local avant = n.essai
+    repeat
+        n.essai = math.random(#ACTIVITES)
+    until n.essai ~= avant and not (ACTIVITES[n.essai :: number].dehors and n.niveau ~= "motel")
+    n.change = 60 + math.random() * 120 -- s avant d'en changer
+end
 
 local function lancer_activite(n: NotreReceptionniste)
     local p = n.ped
@@ -1200,7 +1225,19 @@ end
 
 local function verifier_activite(n: NotreReceptionniste)
     local p = n.ped
-    if p == nil or n.verif == nil or n.essai == nil then
+    if p == nil or n.essai == nil then
+        return
+    end
+    if n.verif == nil then
+        -- Il change de temps en temps, jamais pendant qu'on lui parle.
+        if n.change ~= nil and not Liste.vise() then
+            n.change -= 0.5
+            if n.change <= 0 then
+                n.refus = 0
+                tirer_activite(n)
+                lancer_activite(n)
+            end
+        end
         return
     end
     -- Un passage dure 0,5 s, mais 0,15 s quand on vise : compté en passages, tout était « refusé » dès qu'on visait le gérant (29/12).
@@ -1216,11 +1253,12 @@ local function verifier_activite(n: NotreReceptionniste)
         return
     end
     log("gérant de " .. n.nom .. " : « " .. a.nom .. " » refusé par le jeu")
-    if a.nom == "stand_smoke_gangvibe" then
-        n.verif = nil -- même le dernier ne prend pas : il reste debout
+    n.refus = (n.refus or 0) + 1
+    if n.refus > #ACTIVITES then
+        n.verif, n.change = nil, nil -- rien ne prend : il reste debout
         return
     end
-    n.essai += 1
+    n.essai = n.essai :: number % #ACTIVITES + 1
     lancer_activite(n)
 end
 
@@ -1356,9 +1394,6 @@ local function suivre_nos_receptionnistes(px: number, py: number)
                 log(string.format("réceptionniste de %s parti à %.0f m : remis à sa place", n.nom, distance2d(qx, qy, n.x, n.y)))
                 troupe:delete(p)
                 n.ped, p = nil, nil
-                if n.essai ~= nil then
-                    n.essai += 1
-                end
             end
         end
         if d < 80 and p == nil and not n.attente then
@@ -1386,16 +1421,9 @@ local function suivre_nos_receptionnistes(px: number, py: number)
                 local rx, ry, rz = position(r)
                 log(string.format("réceptionniste de %s apparu à %.2f %.2f %.2f (prévu %.2f %.2f %.2f)", n.nom,
                     rx or 0, ry or 0, rz or 0, n.x, n.y, n.z))
-                if motel then
-                    if n.essai == nil then
-                        local somme = 0
-                        for k = 1, #n.nom do
-                            somme += string.byte(n.nom, k)
-                        end
-                        n.essai = (somme % (#ACTIVITES - 1)) + 1
-                    end
-                    lancer_activite(n)
-                end
+                n.refus = 0
+                tirer_activite(n)
+                lancer_activite(n)
             end)
         elseif d > 150 and p ~= nil then
             troupe:delete(p)
@@ -1726,6 +1754,7 @@ if type(vise.on_unload) == "function" then
                 appel(GELER, "h,b->", ped, false)
             end
         end
+        pcall(Nuit.arreter_vol)
         pcall(Liste.rendre)
         pcall(GameUI.close_all)
         pcall(Textes.rendre)
@@ -1745,13 +1774,32 @@ vise.on_tick(function(dt: number)
     troupe:tick(dt)
     chrono += dt
 
-    if etape == "endormissement" then
+    if etape == "ciel" then
+        local ou = Nuit.suivre_vol(dt)
+        local ped = joueur()
+        if ou == "rate" then
+            log("la montée au ciel n'est pas partie : fondu au noir")
+            etape, chrono = "endormissement", 0
+        elseif ou == "haut" and ped ~= nil then
+            dormir(ped) -- l'heure change pendant qu'on est là-haut
+        elseif ou == "fini" then
+            etape, chrono = "eveille", 0
+            log("redescendu")
+            if ped ~= nil then
+                Nuit.reveil(ped, niveau_nuit, log)
+            end
+            sauvegarder()
+        end
+        return
+    elseif etape == "endormissement" then
         noir = math.min(1, chrono / FONDU)
         if chrono >= FONDU then
             local ped = joueur()
             if ped ~= nil then
                 dormir(ped)
+                Nuit.reveil(ped, niveau_nuit, log)
             end
+            sauvegarder()
             etape, chrono = "nuit", 0
         end
         return
@@ -1774,6 +1822,7 @@ vise.on_tick(function(dt: number)
     if ped == nil then
         return
     end
+    Nuit.suivre_bonus(dt, ped, log)
     -- F7 : placer un réceptionniste ; et nos réceptionnistes près du joueur (toutes les secondes).
     local f7 = false
     if f7 and not f7_avant then
@@ -1847,7 +1896,8 @@ vise.on_tick(function(dt: number)
                     if choix ~= nil and moi ~= nil and a_pied(moi) and payer(moi, poste.lieu) then
                         reveil_voulu = choix.heure
                         retirer_invite(poste)
-                        etape, chrono = "endormissement", 0
+                        niveau_nuit = poste.lieu.niveau
+                        etape, chrono = if Nuit.monter(moi) then "ciel" else "endormissement", 0
                     end
                 end,
                 on_cancel = function()
