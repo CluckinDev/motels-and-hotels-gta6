@@ -81,6 +81,53 @@ function Nuit.arreter_vol()
     end
 end
 
+-- La fatigue ---------------------------------------------------------------------------------------------------------
+-- Le jeu la garde à deux endroits (lu dans son code le 2/1/2027) : la fiche du personnage et son corps. C'est celle du corps qui
+-- compte ; jusqu'à la 1.1.0 seule la fiche était remise à zéro. 0 = reposé, 100 = épuisé.
+local FATIGUE = 10 -- SA_Fatigued
+local VEILLE = 30.0 -- s après le réveil : le jeu peut compter après coup les heures sautées
+local veille, pas_veille = 0.0, 0.0
+
+local function fatigue(ped: string): number?
+    local ok, v = appel("ATTRIBUTE::GET_ATTRIBUTE_RANK", "h,i32->i32", ped, FATIGUE)
+    return if ok and type(v) == "number" then v else nil
+end
+local function effacer(ped: string, log: (string) -> ())
+    local avant = fatigue(ped)
+    local okp, i = appel("PLAYER::GET_PLAYER_INDEX", "->i32")
+    local okc, perso = appel("PLAYER::_GET_PLAYER_CHARACTER_HASH", "i32->u32", if okp and type(i) == "number" then i else 0)
+    local oke, place = appel("0x0CDE8ACB5D22736D", "u32->i32", if okc and type(perso) == "number" then perso else 0)
+    local fiche: any, fiche_apres: any = nil, nil
+    if oke and type(place) == "number" and place >= 0 then
+        local _, v = appel("PLAYER::_GET_CHARACTER_STAT_VALUE", "i32,i32->i32", place, FATIGUE)
+        appel("PLAYER::_SET_CHARACTER_STAT_VALUE", "i32,i32,i32->", place, FATIGUE, 0)
+        local _, w = appel("PLAYER::_GET_CHARACTER_STAT_VALUE", "i32,i32->i32", place, FATIGUE)
+        fiche, fiche_apres = v, w
+    end
+    appel("ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK", "h,i32,i32->", ped, FATIGUE, 0)
+    log(string.format("fatigue : corps %s -> %s, fiche %s -> %s", tostring(avant), tostring(fatigue(ped)), tostring(fiche), tostring(fiche_apres)))
+end
+function Nuit.reposer(ped: string, log: (string) -> ())
+    effacer(ped, log)
+    veille, pas_veille = VEILLE, 0
+end
+function Nuit.suivre_repos(dt: number, ped: string, log: (string) -> ())
+    if veille <= 0 then
+        return
+    end
+    veille -= dt
+    pas_veille += dt
+    if pas_veille < 1 then
+        return
+    end
+    pas_veille = 0
+    local f = fatigue(ped)
+    if f ~= nil and f > 0 then
+        log("fatigue revenue après le réveil")
+        effacer(ped, log)
+    end
+end
+
 -- Le bonus -----------------------------------------------------------------------------------------------------------
 local reste: { [string]: number } = {} -- personnage -> secondes restantes
 do

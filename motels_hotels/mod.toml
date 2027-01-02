@@ -1,5 +1,5 @@
 name = "Motels & Hotels"
-version = "1.1.0"
+version = "1.1.2"
 author = "CluckinDev"
 description = "Pay for a room at the front desk, sleep the night, heal and save."
 library = "libmotels_hotels.so"

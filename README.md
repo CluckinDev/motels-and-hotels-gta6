@@ -29,13 +29,6 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 - Six places use the game's own reception desks: Starlet Motel, Plaza Island Motel, Rico Huxley Hotels, Tequesta Tides Hotel & Spa, The Sumerian Hotel and Ozius Hotel.
 - More places fill the empty parts of the map, with an owner standing outside, such as X Hotel, Congress Inn, Easy Inn Motel and Lagoon.
 
-## New in 1.1.0
-
-- A better room is now worth its price: see the table above.
-- The game's own rise to the sky replaces the fade to black.
-- Owners wait in their own way: phone, magazine, drink, arms crossed. No more "cleaning the air".
-- Lagoon added.
-
 ## Where to find them
 
 | Place | Where |
@@ -48,17 +41,22 @@ Walk up to the front desk of an open motel or hotel, aim at the receptionist (**
 
 Look for their names on the map.
 
+## New in 1.1.2
+
+- Sleeping now clears your character's tiredness for real. Before, only part of it was reset.
+- The line for the room shows up at the same time as the game's own.
+
 ## Requirements
 
 - GTA VI **1.0.2.1**. Other versions are not supported.
-- [VISE](https://github.com/letilav0/VISE). Developed with a lightly modified 0.9.5, and not tested yet with the standard version.
+- [VISE](https://github.com/letilav0/VISE) **0.9.5 or newer**. Developed with a lightly modified 0.9.5. Everything the mod asks of VISE also exists in 1.3.0, the latest version, but it has not been tested with it in the game.
 - Linux with **PengVIn**. For Windows, see below.
 
 ## Install
 
 ### Linux (PengVIn)
 
-1. Download `motels-and-hotels-1.1.0-pengvin.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.1.2-pengvin.zip` from the **Releases** page.
 2. Extract the `motels_hotels` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Motels & Hotels in PengVIn, then restart the game.
 
@@ -66,7 +64,7 @@ Look for their names on the map.
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `motels-and-hotels-1.1.0-vise-scripts.zip` from the **Releases** page.
+1. Download `motels-and-hotels-1.1.2-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.

@@ -845,14 +845,7 @@ local function dormir(ped: string)
     if ok_max and type(max) == "number" and max > 0 then
         appel("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", ped, max, AUCUN, false, false)
     end
-    -- Une vraie nuit efface la fatigue du jeu (attribut SA_Fatigued = 10, cf. besoins.luau).
-    local okp, idx = appel("PLAYER::GET_PLAYER_INDEX", "->i32")
-    local okc, perso = appel("PLAYER::_GET_PLAYER_CHARACTER_HASH", "i32->u32", if okp and type(idx) == "number" then idx else 0)
-    local oke, emp = appel("0x0CDE8ACB5D22736D", "u32->i32", if okc and type(perso) == "number" then perso else 0)
-    if oke and type(emp) == "number" and emp >= 0 then
-        appel("PLAYER::_SET_CHARACTER_STAT_VALUE", "i32,i32,i32->", emp, 10, 0)
-        log("fatigue effacée")
-    end
+    Nuit.reposer(ped, log)
 end
 local function sauvegarder()
     local ok_s, accepte = appel("MISC::_REQUEST_SCRIPT_SAVE", "->b")
@@ -1823,6 +1816,7 @@ vise.on_tick(function(dt: number)
         return
     end
     Nuit.suivre_bonus(dt, ped, log)
+    Nuit.suivre_repos(dt, ped, log)
     -- F7 : placer un réceptionniste ; et nos réceptionnistes près du joueur (toutes les secondes).
     local f7 = false
     if f7 and not f7_avant then
